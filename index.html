@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Money Mike's P&amp;L Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a money tool, calm and exact, for beginners
+   IDEA a trader's desk rule card: limits on one side, the live trade ticket on the other
+   PICTURE a diverging ladder from today's balance: green goals to the right, red limits to the left
+   COLOUR white ground, ink, signal green band behind the main figure, loss red, mist panels
+   TYPE Space Grotesk for figures and headings + Inter for text
+   LAYOUT inputs left, live result right in each band; stacks title, result, inputs on a phone */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#07130d);--ink:light-dark(#0b0b10,#e6f2ea);--muted:light-dark(#4a5550,#9db3a6);--mist:light-dark(#eafaf2,#0d2017);--line:light-dark(#d5e2da,#1f3a2c);--green:light-dark(#00a862,#20c47f);--onGreen:#03140b;--red:light-dark(#d4283a,#ff6b78);--redSoft:light-dark(#fde8ea,#3a1218);--panel:light-dark(#fff,#0a1a11)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big,.fig-n{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0;text-wrap:balance}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 6px}
+p{margin:0}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{padding-bottom:0}
+.top p{color:var(--muted);max-width:62ch;margin-top:10px}
+.grid{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start;margin-top:22px}
+.panel{background:var(--mist);border:1px solid var(--line);border-radius:14px;padding:18px}
+.sub{color:var(--muted);max-width:64ch}
+label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
+label:first-child{margin-top:0}
+.hint{font-weight:400;color:var(--muted)}
+.in{display:flex;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;height:46px;padding:0 12px}
+.in:focus-within{outline:2px solid var(--green);outline-offset:1px}
+.in span{color:var(--muted);white-space:nowrap}
+.in input,.in select{flex:1;border:0;background:transparent;color:var(--ink);font:16px Inter,sans-serif;height:100%;padding:0 6px;outline:0;width:100%}
+.in select{padding:0}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 4px}
+.chip{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:500 14px Inter,sans-serif;cursor:pointer}
+.chip:hover{border-color:var(--green)}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip:focus-visible,button:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.hero{background:var(--green);color:var(--onGreen);border-radius:14px;padding:20px 22px}
+.hero .lab{font-weight:600;font-size:15px}
+.big{font-size:clamp(44px,7vw,76px);line-height:1;font-weight:700;margin:6px 0 8px;white-space:nowrap}
+.hero p.say{font-size:16px;max-width:60ch}
+.ladder{margin-top:18px;border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--panel)}
+.lrow{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) minmax(0,1fr) max-content;align-items:center;gap:0 10px;min-height:38px;font-size:14px}
+.lrow .nm{font-weight:600}
+.lrow .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600;min-width:6.5em}
+.lrow .v small{display:block;font-weight:400;color:var(--muted);font-size:13px}
+.neg,.pos{height:14px;position:relative}
+.neg{border-right:2px solid var(--ink)}
+.pos{border-left:2px solid var(--ink);margin-left:-10px}
+.neg i,.pos i{position:absolute;top:0;bottom:0;border-radius:3px}
+.neg i{right:0;background:var(--red)}
+.pos i{left:0;background:var(--green)}
+.lrow.now{border-block:1px dashed var(--line);margin:4px 0}
+.lrow.now .nm{color:var(--muted)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:10px;margin-top:14px}
+.tile{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--panel)}
+.tile .t{font-size:13px;color:var(--muted);font-weight:500}
+.tile .fig-n{font-size:clamp(22px,3vw,28px);font-weight:700;white-space:nowrap;line-height:1.2}
+.tile .d{font-size:13px;color:var(--muted)}
+.fig-n.r{color:var(--red)}.fig-n.g{color:var(--green)}
+.warn{margin-top:12px;padding:10px 14px;border-radius:10px;background:var(--redSoft);color:var(--ink);font-size:14px;border:1px solid color-mix(in srgb,var(--red) 40%,transparent)}
+.warn:empty{display:none}
+.alt{background:var(--mist);border-block:1px solid var(--line)}
+.alt .panel{background:var(--bg)}
+.meter{position:relative;height:30px;border-radius:8px;background:var(--line);margin:30px 0 26px}
+.meter .fill{position:absolute;inset:0 auto 0 0;border-radius:8px;background:var(--green)}
+.meter .mk{position:absolute;top:-8px;bottom:-8px;width:3px;background:var(--ink);transform:translateX(-1px)}
+.meter .mk b{position:absolute;top:-22px;left:50%;transform:translateX(-50%);font-size:13px;white-space:nowrap;font-weight:600}
+.meter .mk.be b{top:auto;bottom:-24px}
+.meter .mk.be{background:var(--red)}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-size:13px;color:var(--muted);font-weight:600}
+th:first-child,td:first-child{text-align:left}
+td{font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:600 14px Inter,sans-serif;cursor:pointer}
+.btn:hover{border-color:var(--green)}
+.ck{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer;font-weight:400;margin:0}.ck:last-child{border:0}.ck input{width:22px;height:22px;flex:none;margin-top:2px;accent-color:var(--green)}.ck b{display:block;font-weight:600}.ck span span{color:var(--muted);font-size:14px}.hero.no{background:var(--redSoft);color:var(--ink)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:18px 28px;margin-top:18px}
+.facts h3{font:700 17px "Space Grotesk",Inter,sans-serif;margin:0 0 4px}
+.facts p{color:var(--muted);font-size:15px}
+footer{font-size:14px;color:var(--muted);border-top:1px solid var(--line)}
+footer p{max-width:80ch}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}.res{order:-1}}
+@media(max-width:600px){.lrow{grid-template-columns:minmax(0,7em) minmax(0,1fr) minmax(0,1fr) max-content;font-size:13px}table{font-size:13px}th,td{padding:7px 4px}.hero{padding:16px}}
+@media(prefers-reduced-motion:no-preference){.neg i,.pos i,.meter .fill{transition:width .35s ease}}
+</style>
+</head>
+<body>
+
+<header class="band top"><div class="wrap">
+  <h1>Money Mike's P&amp;L Calculator</h1>
+  <p>Type in your account size and the calculator sets your profit goals, your loss limits, how much to risk on each trade, and how big each position should be. Everything updates as you type.</p>
+</div></header>
+
+<section class="band" id="limits"><div class="wrap">
+  <h2>1. Your limits</h2>
+  <p class="sub">Pick a style to start, then adjust any number.</p>
+  <div class="grid">
+    <form class="panel" id="f1" autocomplete="off">
+      <label for="acct">Account size</label>
+      <div class="in"><span>$</span><input id="acct" type="number" inputmode="decimal" min="0" step="100" value="25000"></div>
+      <label>Trading style</label>
+      <div class="chips" id="presets"></div>
+      <label for="risk">Risk per trade <span class="hint">(% of account)</span></label>
+      <div class="in"><input id="risk" type="number" inputmode="decimal" min="0" step="0.1" value="1"><span>%</span></div>
+      <div class="row2">
+        <div><label for="dly">Daily loss limit</label><div class="in"><input id="dly" type="number" inputmode="decimal" min="0" step="0.5" value="3"><span>%</span></div></div>
+        <div><label for="wk">Weekly loss limit</label><div class="in"><input id="wk" type="number" inputmode="decimal" min="0" step="0.5" value="6"><span>%</span></div></div>
+      </div>
+      <div class="row2">
+        <div><label for="dd">Max drawdown</label><div class="in"><input id="dd" type="number" inputmode="decimal" min="0" step="0.5" value="10"><span>%</span></div></div>
+        <div><label for="goal">Monthly goal</label><div class="in"><input id="goal" type="number" inputmode="decimal" min="0" step="0.5" value="5"><span>%</span></div></div>
+      </div>
+      <div class="actions"><button type="button" class="btn" id="copy">Copy my rules</button><button type="button" class="btn" id="reset">Reset all</button></div>
+    </form>
+    <div class="res">
+      <div class="hero">
+        <div class="lab">Most you should risk on one trade</div>
+        <div class="big" id="rpt">$250</div>
+        <p class="say" id="say"></p>
+      </div>
+      <div class="ladder" id="ladder" aria-label="Profit goals and loss limits from today's balance"></div>
+      <div class="warn" id="w1"></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band alt" id="trade"><div class="wrap">
+  <h2>2. Size your trade</h2>
+  <p class="sub">Enter where you get in, where your stop loss goes, and where you take profit. The calculator sizes the position so a loss costs no more than your risk per trade.</p>
+  <div class="grid">
+    <form class="panel" id="f2" autocomplete="off">
+      <label>What are you trading?</label>
+      <div class="chips" id="assets"></div>
+      <div id="opt-box"><label for="strat">Strategy</label><div class="in"><select id="strat"><option value="long">Buy a call or put</option><option value="debit">Debit spread (buy a spread)</option><option value="credit">Credit spread (sell a spread)</option></select></div>
+        <div id="w-box"><label for="width">Spread width <span class="hint">(distance between strikes)</span></label><div class="in"><span>$</span><input id="width" type="number" inputmode="decimal" min="0" step="any"></div></div></div>
+      <div id="fut-box"><label for="fut">Contract</label><div class="in"><select id="fut"></select></div>
+        <div class="row2"><div><label for="tsz">Tick size</label><div class="in"><input id="tsz" type="number" inputmode="decimal" step="any"></div></div><div><label for="tval">Tick value</label><div class="in"><span>$</span><input id="tval" type="number" inputmode="decimal" step="any"></div></div></div></div>
+      <div id="fx-box" class="row2"><div><label for="pip">Pip size</label><div class="in"><input id="pip" type="number" inputmode="decimal" step="any"></div></div><div><label for="pipv">Pip value per lot</label><div class="in"><span>$</span><input id="pipv" type="number" inputmode="decimal" step="any"></div></div></div>
+      <label for="entry" id="entryLab">Entry price</label>
+      <div class="in"><input id="entry" type="number" inputmode="decimal" step="any"></div>
+      <div class="row2">
+        <div><label for="stop" id="stopLab">Stop loss</label><div class="in"><input id="stop" type="number" inputmode="decimal" step="any"></div></div>
+        <div><label for="tgt" id="tgtLab">Take profit</label><div class="in"><input id="tgt" type="number" inputmode="decimal" step="any"></div></div>
+      </div>
+      <div class="row2">
+        <div><label for="fees">Fees per trade <span class="hint">(round trip)</span></label><div class="in"><span>$</span><input id="fees" type="number" inputmode="decimal" min="0" step="0.5"></div></div>
+        <div><label for="slip">Slippage <span class="hint">(price)</span></label><div class="in"><input id="slip" type="number" inputmode="decimal" min="0" step="any"></div></div>
+      </div>
+      <div class="row2">
+        <div id="lev-box"><label for="lev">Leverage</label><div class="in"><input id="lev" type="number" inputmode="decimal" min="1" step="1"><span>: 1</span></div></div>
+        <div><label for="hold">Holding</label><div class="in"><select id="hold"><option value="day">Closed same day</option><option value="night">Held overnight</option></select></div></div>
+      </div>
+    </form>
+    <div class="res">
+      <div class="hero">
+        <div class="lab" id="szLab">Position size</div>
+        <div class="big" id="size">0</div>
+        <p class="say" id="say2"></p>
+      </div>
+      <div class="tiles" id="t2"></div>
+      <div class="warn" id="w2"></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="odds"><div class="wrap">
+  <h2>3. Will it pay over time?</h2>
+  <p class="sub">A good trade plan makes money over many trades even with plenty of losers. Enter how often you expect to win with the trade above.</p>
+  <div class="grid">
+    <form class="panel" id="f3" autocomplete="off">
+      <label for="wr">Your win rate <span class="hint">(% of trades that win)</span></label>
+      <div class="in"><input id="wr" type="number" inputmode="decimal" min="0" max="100" step="1" value="45"><span>%</span></div>
+      <label for="tpd">Trades per day</label>
+      <div class="in"><input id="tpd" type="number" inputmode="decimal" min="1" step="1" value="2"></div>
+      <p class="sub" style="font-size:14px;margin-top:12px">Not sure? Use your trading journal. Most new traders win 35 to 50% of trades.</p>
+    </form>
+    <div class="res">
+      <div id="verdict" style="font:700 clamp(20px,2.6vw,26px)/1.2 'Space Grotesk',Inter,sans-serif"></div>
+      <div class="meter" id="meter"><div class="fill"></div><div class="mk be"><b></b></div><div class="mk you"><b></b></div></div>
+      <div class="tiles" id="t3"></div>
+      <h3 style="font:700 18px 'Space Grotesk',Inter,sans-serif;margin:26px 0 0">Losing streaks happen. Plan for them.</h3>
+      <p class="sub" style="font-size:15px">Chance of hitting a streak of losses at least this long somewhere in your next 100 trades, at your win rate.</p>
+      <div class="scroll"><table id="streaks"><thead><tr><th>Losses in a row</th><th>Chance in 100 trades</th><th>Account after</th><th>Down</th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band alt" id="more"><div class="wrap">
+  <h2>4. Before you place the trade</h2>
+  <p class="sub">Tick each one off. Only trade when everything is green.</p>
+  <div class="grid">
+    <div class="panel" id="chk"></div>
+    <div class="res"><div class="hero" id="ready"><div class="lab">Trade check</div><div class="big" id="rdN">0 of 0</div><p class="say" id="rdT"></p></div></div>
+  </div>
+</div></section>
+
+<footer class="band"><div class="wrap">
+  <p><b>Not financial advice.</b> This calculator is an educational tool. Results are estimates and depend on the numbers you enter; contract specs, pip values and margin vary by broker. Trading involves risk of loss, and you can lose more than your deposit with leveraged products. Check with your broker and a licensed professional before trading.</p>
+</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const PRESETS=[
+  {k:"beginner",n:"Beginner",v:{risk:.5,dly:2,wk:4,dd:8,goal:3}},
+  {k:"standard",n:"Standard",v:{risk:1,dly:3,wk:6,dd:10,goal:5}},
+  {k:"aggr",n:"Aggressive",v:{risk:2,dly:5,wk:10,dd:20,goal:10}},
+  {k:"prop",n:"Prop firm challenge",v:{risk:1,dly:5,wk:8,dd:10,goal:8}}
+];
+const FUT=[
+  ["MES","Micro E-mini S&P 500 (MES)",.25,1.25],["ES","E-mini S&P 500 (ES)",.25,12.5],
+  ["MNQ","Micro E-mini Nasdaq (MNQ)",.25,.5],["NQ","E-mini Nasdaq (NQ)",.25,5],
+  ["MYM","Micro E-mini Dow (MYM)",1,.5],["YM","E-mini Dow (YM)",1,5],
+  ["MCL","Micro crude oil (MCL)",.01,1],["CL","Crude oil (CL)",.01,10],
+  ["MGC","Micro gold (MGC)",.1,1],["GC","Gold (GC)",.1,10],["X","Custom contract",.25,1.25]
+];
+const ASSETS={
+  options:{n:"Options",unit:"contracts",d:{strat:"long",width:5,entry:2.5,stop:1.25,tgt:5,fees:2,slip:.05,hold:"day",lev:1}},
+  stocks:{n:"Stocks",unit:"shares",d:{entry:50,stop:48.5,tgt:54,fees:2,lev:1,slip:.05,hold:"day"}},
+  forex:{n:"Forex",unit:"lots",d:{entry:1.085,stop:1.082,tgt:1.094,fees:0,lev:30,slip:.0002,hold:"day",pip:.0001,pipv:10}},
+  futures:{n:"Futures",unit:"contracts",d:{entry:5000,stop:4990,tgt:5025,fees:2.5,fut:"MES",slip:.5,hold:"day",tsz:.25,tval:1.25}},
+  crypto:{n:"Crypto",unit:"coins",d:{entry:60000,stop:58800,tgt:63600,fees:6,lev:2,slip:30,hold:"day"}}
+};
+const L1=["acct","risk","dly","wk","dd","goal"],L2=["strat","width","entry","stop","tgt","fees","slip","lev","hold","pip","pipv","fut","tsz","tval"],L3=["wr","tpd"];
+const KEY="mm-pnl-v1";
+let st={asset:"options",per:{}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({l1:Object.fromEntries(L1.concat(L3).map(k=>[k,$(k).value])),st}))}catch(e){}};
+const n=id=>{const v=parseFloat($(id).value);return isFinite(v)?v:0};
+const money=(v,d)=>{const a=Math.abs(v);const dd=d!=null?d:(a<100?2:0);return (v<0?"-":"")+"$"+a.toLocaleString("en-US",{minimumFractionDigits:dd,maximumFractionDigits:dd})};
+const pct=(v,d=1)=>(+v.toFixed(d)).toLocaleString("en-US")+"%";
+const num=(v,d=0)=>v.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
+
+$("presets").innerHTML=PRESETS.map(p=>`<button type="button" class="chip" data-p="${p.k}" aria-pressed="false">${p.n}</button>`).join("");
+$("assets").innerHTML=Object.entries(ASSETS).map(([k,a])=>`<button type="button" class="chip" data-a="${k}" aria-pressed="false">${a.n}</button>`).join("");
+$("fut").innerHTML=FUT.map(f=>`<option value="${f[0]}">${f[1]}</option>`).join("");
+
+function markPreset(){for(const b of document.querySelectorAll("[data-p]")){const p=PRESETS.find(x=>x.k===b.dataset.p);b.setAttribute("aria-pressed",String(Object.entries(p.v).every(([k,v])=>n(k)===v)))}}
+
+function loadAsset(k){
+  st.asset=k;const vals=Object.assign({},ASSETS[k].d,st.per[k]||{});
+  for(const f of L2)if(vals[f]!=null)$(f).value=vals[f];
+  for(const b of document.querySelectorAll("[data-a]"))b.setAttribute("aria-pressed",String(b.dataset.a===k));
+  $("fut-box").hidden=k!=="futures";$("fx-box").style.display=k==="forex"?"":"none";$("lev-box").style.visibility=(k==="futures"||k==="options")?"hidden":"visible";
+  $("opt-box").hidden=k!=="options";optLabels();
+}
+function optLabels(){
+  const o=st.asset==="options",sp=$("strat").value;
+  $("w-box").hidden=sp==="long";
+  $("entryLab").innerHTML=!o?"Entry price":sp==="long"?'Premium paid <span class="hint">(per share)</span>':sp==="debit"?'Net debit paid <span class="hint">(per share)</span>':'Net credit received <span class="hint">(per share)</span>';
+  $("stopLab").innerHTML=!o?"Stop loss":sp==="credit"?'Buy back to stop at <span class="hint">(blank = max loss)</span>':'Sell if premium drops to <span class="hint">(blank = hold to zero)</span>';
+  $("tgtLab").innerHTML=!o?"Take profit":sp==="credit"?"Buy back for profit at":"Sell for profit at";
+}
+function keepAsset(){st.per[st.asset]=Object.fromEntries(L2.map(f=>[f,$(f).value]))}
+
+// chance of at least one run of >= len losses in T trades, loss probability q
+function streakChance(q,len,T){
+  if(q<=0)return 0;if(q>=1)return T>=len?1:0;
+  let f=new Array(len).fill(0);f[0]=1;
+  for(let t=0;t<T;t++){const g=new Array(len).fill(0);let s=0;for(let k=0;k<len;k++){s+=f[k];if(k+1<len)g[k+1]+=f[k]*q}g[0]=s*(1-q);f=g}
+  return 1-f.reduce((a,b)=>a+b,0);
+}
+
+const CHECKS=[
+  ["auto","Size fits my risk","Set by step 2: the loss stays under my risk per trade."],
+  ["auto2","Reward is at least 2 times the risk","Set by step 2. For credit spreads: your win rate beats breakeven."],
+  ["news","I checked today's news and events","Rate decisions, jobs reports and earnings can jump price past stops."],
+  ["gap","I know my overnight and weekend risk","Gaps skip stops. Smaller size if holding."],
+  ["limit","I have not hit my daily loss limit","If I have, I am done for today."],
+  ["stop","My stop order is placed, not just in my head",""],
+  ["plan","This trade follows my written plan","No revenge trades or FOMO entries."],
+  ["log","I will log it in my journal","So my win rate here stays real."]
+];
+let ckState={};
+$("chk").innerHTML=CHECKS.map(c=>`<label class="ck"><input type="checkbox" id="ck-${c[0]}" ${c[0].startsWith("auto")?"disabled":""}><span><b>${c[1]}</b>${c[2]?`<span>${c[2]}</span>`:""}</span></label>`).join("");
+$("chk").addEventListener("change",e=>{ckState[e.target.id]=e.target.checked;calc();});
+function calc(){
+  // section 1
+  const A=Math.max(0,n("acct")),r=n("risk")/100,R=A*r;
+  const dL=A*n("dly")/100,wL=A*n("wk")/100,mDD=A*n("dd")/100,mG=A*n("goal")/100,wG=mG/4.33,dG=mG/21;
+  const maxLosers=R>0?Math.floor(dL/R+1e-9):0;
+  $("rpt").textContent=money(R);
+  $("say").textContent=A>0?`If you lose ${maxLosers===1?"1 trade":maxLosers+" trades"} today (${money(dL)}), stop trading until tomorrow. Aim for about ${money(dG)} a day, ${money(wG)} a week and ${money(mG)} a month.`:"Enter your account size to begin.";
+  const rows=[["Monthly goal",mG,1],["Weekly goal",wG,1],["Daily goal",dG,1],["now"],["One losing trade",R,-1],["Daily loss limit",dL,-1],["Weekly loss limit",wL,-1],["Max drawdown",mDD,-1]];
+  const mx=Math.max(mG,mDD,wL,dL,R,1);
+  $("ladder").innerHTML=rows.map(x=>{
+    if(x[0]==="now")return `<div class="lrow now"><span class="nm">Today's balance</span><span></span><span></span><span class="v">${money(A,0)}</span></div>`;
+    const w=Math.max(.5,x[1]/mx*100),g=x[2]>0;
+    return `<div class="lrow"><span class="nm">${x[0]}</span><span class="neg">${g?"":`<i style="width:${w}%"></i>`}</span><span class="pos">${g?`<i style="width:${w}%"></i>`:""}</span><span class="v">${g?"+":"-"}${money(x[1],0)}<small>at ${money(A+x[2]*x[1],0)}</small></span></div>`}).join("");
+  const w1=[];
+  if(n("risk")>2)w1.push("Risking more than 2% per trade means a normal losing streak can do serious damage.");
+  if(dL<R&&A>0)w1.push("Your daily loss limit is smaller than one trade's risk. Raise the limit or lower your risk per trade.");
+  if(n("goal")>n("dd")*1.5&&A>0)w1.push("Your profit goal is much bigger than the loss you can accept. Big goals push traders to over-size.");
+  $("w1").textContent=w1.join(" ");
+  markPreset();
+
+  // section 2
+  const k=st.asset,e=n("entry"),s=n("stop"),t=n("tgt"),fees=Math.max(0,n("fees")),lev=Math.max(1,n("lev")||1);
+  const slip=Math.max(0,n("slip")),dist=Math.abs(e-s)+(e&&s?slip:0),rdist=Math.abs(t-e),long=s<e,budget=Math.max(0,R-fees);
+  let OPT=null;
+  if(k==="options"){
+    const sp=$("strat").value,wd=Math.max(0,n("width"));let rU,wU;
+    if(sp==="credit"){const cap=wd-e;const stp=$("stop").value===""?wd:Math.min(wd,s+slip);rU=Math.max(0,Math.min(cap,stp-e));wU=Math.max(0,e-t);}
+    else{const lo=$("stop").value===""?0:Math.max(0,s-slip);rU=Math.max(0,e-lo);const top=sp==="debit"&&wd>0?Math.min(t,wd):t;wU=Math.max(0,top-e);}
+    const sz=rU>0?Math.floor(budget/(rU*100)):0;
+    OPT={sp,size:sz,lossAmt:sz*rU*100+fees,winAmt:sz*wU*100-fees,rr:rU>0?wU/rU:0,cost:sp==="credit"?sz*(wd-e)*100:sz*e*100,worst:sp==="credit"?sz*Math.max(0,wd-e)*100+fees:sz*e*100+fees,rU};
+  }
+  let size=0,perUnitRisk=0,perUnitPV=1,notional=0,label="",dec=0,w2=[];
+  if(k==="stocks"){perUnitRisk=dist;size=dist>0?Math.floor(budget/dist):0;notional=size*e;}
+  else if(k==="crypto"){perUnitRisk=dist;size=dist>0?Math.floor(budget/dist*1e4)/1e4:0;notional=size*e;dec=4;}
+  else if(k==="forex"){const pip=n("pip")||.0001,pv=n("pipv")||10;const pips=dist/pip;perUnitRisk=pips*pv;perUnitPV=pv/pip;size=perUnitRisk>0?Math.floor(budget/perUnitRisk*100)/100:0;notional=size*1e5*e;dec=2;}
+  else{const ts=n("tsz")||.25,tv=n("tval")||1;perUnitPV=tv/ts;perUnitRisk=dist*perUnitPV;size=perUnitRisk>0?Math.floor(budget/perUnitRisk):0;notional=size*e*perUnitPV;}
+  const priceMult=k==="forex"?perUnitPV:k==="futures"?perUnitPV:1;
+  let lossAmt=size*dist*priceMult+fees,winAmt=size*rdist*priceMult-fees;
+  let rr=dist>0?rdist/dist:0;
+  if(OPT){size=OPT.size;lossAmt=OPT.lossAmt;winAmt=OPT.winAmt;rr=OPT.rr;notional=OPT.cost;}
+  const be=size>0&&(winAmt+lossAmt)>0?lossAmt/(winAmt+lossAmt):1/(1+rr||1);
+  const margin=(k==="futures"||k==="options")?null:notional/lev;
+  $("szLab").textContent=`Position size (${ASSETS[k].unit})`;
+  $("size").textContent=num(size,dec)+(k==="forex"?" lots":"");
+  const side=long?"buy":"sell short";
+  if(OPT)$("say2").textContent=size>0?`${OPT.sp==="credit"?"Sell":"Buy"} ${num(size)} ${OPT.sp==="long"?"option":OPT.sp==="debit"?"debit spread":"credit spread"} contract${size===1?"":"s"} (each covers 100 shares). If your stop is hit you lose about ${money(lossAmt)}; at your target you make about ${money(winAmt)}. Worst case at expiry: ${money(OPT.worst)}.`:"Enter the premium and your exit prices to size the trade.";
+  else $("say2").textContent=size>0?`${side[0].toUpperCase()+side.slice(1)} ${num(size,dec)} ${k==="forex"?"lots ("+num(size*1e5)+" units)":ASSETS[k].unit}. If your stop is hit you lose about ${money(lossAmt)}; if your target is hit you make about ${money(winAmt)}.`:"Enter an entry, stop and target to size the trade.";
+  const tiles=[
+    ["Money at risk",money(lossAmt),"r",A>0?pct(lossAmt/A*100,2)+" of account, fees in":""],
+    ["Potential profit",money(winAmt),"g","after fees"],
+    ["Reward to risk",rr>0?"1 : "+num(rr,2):"–","",OPT&&OPT.sp==="credit"?"Low is normal for credit spreads; you need a high win rate":rr>=2?"Good, 2 or more":rr>=1?"OK, aim for 2 or more":"Risking more than you can make"],
+    ["Breakeven win rate",pct(be*100),"","Win more often than this to profit"],
+    OPT?[OPT.sp==="credit"?"Cash held as collateral":"Total premium paid",money(notional,0),"",OPT.sp==="credit"?"spread width minus credit, x100":"premium x 100 x contracts"]:["Position value",money(notional,0),"",k==="forex"?"approx., in quote currency":"total exposure"]
+  ];
+  if(OPT)tiles.push(["Worst case at expiry",money(OPT.worst),"r",OPT.sp==="credit"?"if price ends past your far strike":"if the option expires worthless"]);
+  if(margin!=null)tiles.push(["Cash or margin needed",money(margin,0),"",lev>1?`at ${num(lev)}:1 leverage`:"no leverage"]);
+  $("t2").innerHTML=tiles.map(x=>`<div class="tile"><div class="t">${x[0]}</div><div class="fig-n ${x[2]}">${x[1]}</div><div class="d">${x[3]}</div></div>`).join("");
+  if(OPT){
+    const sp=OPT.sp,wd=n("width");
+    if(sp!=="long"&&!(wd>0))w2.push("Enter the spread width, the distance between your two strikes.");
+    else if(sp!=="long"&&e>=wd)w2.push(sp==="credit"?"Your credit can't be as big as the spread width. Check your numbers.":"Your debit can't be as big as the spread width. Check your numbers.");
+    if(sp==="credit"?(t>=e&&e>0):(t<=e&&e>0))w2.push(sp==="credit"?"To profit on a credit spread, buy it back for less than you sold it.":"Your profit price should be higher than what you paid.");
+    if(size===0&&OPT.rU>0&&R>0)w2.push("Even one contract risks more than your limit. Pick a cheaper option, a tighter stop or a narrower spread.");
+    if(sp==="long"&&$("stop").value==="")w2.push("No stop set, so you could lose the full premium. That is already counted in your size.");
+    if(OPT.worst>R*1.5&&size>0&&$("stop").value!=="")w2.push(`Options can gap past your stop. If it goes to zero you would lose ${money(OPT.worst)}, more than your ${money(R)} limit.`);
+  }
+  else if(dist===0&&e)w2.push("Your stop is at your entry price. Move it to where the trade idea is proven wrong.");
+  else if(t&&s&&((long&&t<=e)||(!long&&t>=e)))w2.push("Your take profit is on the same side as your stop. For a buy, the stop goes below entry and the target above.");
+  if(!OPT&&size===0&&dist>0&&R>0)w2.push(k==="futures"?"Even one contract risks more than your limit. Try a micro contract or a tighter stop.":"The stop is too far away for your risk per trade. Tighten the stop or skip this trade.");
+  if(fees>=R&&R>0)w2.push("Fees eat your whole risk budget.");
+  if($("hold").value==="night"&&!OPT)w2.push("Held overnight, price can gap past your stop, so your real loss can be bigger than shown. Consider a smaller size.");
+  if(margin!=null&&margin>A&&A>0)w2.push("This position needs more cash than your account holds at this leverage.");
+  $("w2").textContent=w2.join(" ");
+
+  // section 3
+  const p=Math.min(100,Math.max(0,n("wr")))/100,tpd=Math.max(1,n("tpd"));
+  const W=size>0?winAmt:R*rr,Lo=size>0?lossAmt:R;
+  const ev=p*W-(1-p)*Lo,evR=Lo>0?ev/Lo:0;
+  $("verdict").textContent=ev>0?`Yes. At ${pct(p*100,0)} wins you make about ${money(ev)} per trade on average.`:`Not yet. At ${pct(p*100,0)} wins you lose about ${money(-ev)} per trade on average.`;
+  $("verdict").style.color=ev>0?"var(--green)":"var(--red)";
+  const m=$("meter");m.querySelector(".fill").style.width=p*100+"%";m.querySelector(".fill").style.background=ev>0?"var(--green)":"var(--red)";
+  const beP=Math.min(100,be*100);
+  m.querySelector(".be").style.left=beP+"%";m.querySelector(".be b").textContent="Breakeven "+pct(beP,0);
+  m.querySelector(".be b").style.transform=beP>80?"translateX(-90%)":beP<20?"translateX(-10%)":"";
+  m.querySelector(".you").style.left=p*100+"%";m.querySelector(".you b").textContent="You "+pct(p*100,0);
+  m.querySelector(".you b").style.transform=p>.8?"translateX(-90%)":p<.2?"translateX(-10%)":"";
+  const days=21,month=ev*tpd*days;
+  const ddTrades=Lo>0?Math.floor(mDD/Lo+1e-9):0;
+  $("t3").innerHTML=[
+    ["Average per trade",money(ev),ev>0?"g":"r",(evR>=0?"+":"")+num(evR,2)+" R per trade"],
+    ["Average per month",money(month,0),ev>0?"g":"r",`${num(tpd)} trades a day, ${days} days`],
+    ["Losses until max drawdown",num(ddTrades),"","full losses in a row"]
+  ].map(x=>`<div class="tile"><div class="t">${x[0]}</div><div class="fig-n ${x[2]}">${x[1]}</div><div class="d">${x[3]}</div></div>`).join("");
+  $("streaks").tBodies[0].innerHTML=[3,5,7,10].map(len=>{const c=streakChance(1-p,len,100),after=A*Math.pow(1-(A>0?Lo/A:0),len);return `<tr><td>${len}</td><td>${pct(c*100,0)}</td><td>${money(after,0)}</td><td>${A>0?pct((1-after/A)*100):"–"}</td></tr>`}).join("");
+  $("ck-auto").checked=size>0&&lossAmt<=R+1e-9;$("ck-auto2").checked=OPT&&OPT.sp==="credit"?p>be:rr>=2;
+  for(const c of CHECKS)if(!c[0].startsWith("auto"))$("ck-"+c[0]).checked=!!ckState["ck-"+c[0]];
+  const done=CHECKS.filter(c=>$("ck-"+c[0]).checked).length,all=done===CHECKS.length;
+  $("rdN").textContent=`${done} of ${CHECKS.length}`;
+  $("rdT").textContent=all?"All clear. Trade your plan and respect your stop.":"Not ready yet. Finish the list before you click buy or sell.";
+  $("ready").classList.toggle("no",!all);
+  keepAsset();save();
+}
+
+document.addEventListener("click",ev=>{
+  const p=ev.target.closest("[data-p]");if(p){const v=PRESETS.find(x=>x.k===p.dataset.p).v;for(const k in v)$(k).value=v[k];calc();}
+  const a=ev.target.closest("[data-a]");if(a){keepAsset();loadAsset(a.dataset.a);calc();}
+});
+$("strat").addEventListener("change",()=>{const sp=$("strat").value,d={long:[2.5,1.25,5,5],debit:[2,1,4,5],credit:[.8,"",.3,2.5]}[sp];$("entry").value=d[0];$("width").value=d[3];$("stop").value=d[1];$("tgt").value=d[2];optLabels();calc();});
+$("fut").addEventListener("change",()=>{const f=FUT.find(x=>x[0]===$("fut").value);if(f[0]!=="X"){$("tsz").value=f[2];$("tval").value=f[3];}calc();});
+for(const f of ["f1","f2","f3"]){$(f).addEventListener("input",calc);$(f).addEventListener("submit",e=>e.preventDefault());}
+$("reset").addEventListener("click",()=>{try{localStorage.removeItem(KEY)}catch(e){}const d={acct:25000,risk:1,dly:3,wk:6,dd:10,goal:5,wr:45,tpd:2};for(const k in d)$(k).value=d[k];st={asset:"options",per:{}};ckState={};loadAsset("options");calc();});
+$("copy").addEventListener("click",async()=>{
+  const A=n("acct");const txt=`My trading rules (account ${money(A,0)})\n- Risk per trade: ${n("risk")}% = ${$("rpt").textContent}\n- Daily loss limit: ${n("dly")}% = ${money(A*n("dly")/100,0)}\n- Weekly loss limit: ${n("wk")}% = ${money(A*n("wk")/100,0)}\n- Max drawdown: ${n("dd")}% = ${money(A*n("dd")/100,0)}\n- Monthly goal: ${n("goal")}% = ${money(A*n("goal")/100,0)}`;
+  const b=$("copy");try{await navigator.clipboard.writeText(txt);b.textContent="Copied";}catch(e){b.textContent="Copy blocked";}setTimeout(()=>b.textContent="Copy my rules",1600);
+});
+
+try{const sv=JSON.parse(localStorage.getItem(KEY)||"null");if(sv){for(const k in sv.l1)if($(k))$(k).value=sv.l1[k];if(sv.st&&ASSETS[sv.st.asset])st=sv.st;}}catch(e){}
+loadAsset(st.asset);calc();
+}
+</script>
+</body>
+</html>
